@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pac-Man Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Arial', sans-serif;
+        }
+
+        .game-container {
+            text-align: center;
+        }
+
+        h1 {
+            color: #ffff00;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            max-width: 440px;
+            margin: 0 auto 10px;
+            color: white;
+            font-size: 18px;
+        }
+
+        #gameCanvas {
+            border: 4px solid #0066ff;
+            border-radius: 5px;
+            box-shadow: 0 0 20px rgba(0, 102, 255, 0.5);
+            background: #000;
+        }
+
+        .controls {
+            margin-top: 15px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .btn {
+            background: #0066ff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #0088ff;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid #ff0000;
+            display: none;
+            z-index: 100;
+        }
+
+        .game-over h2 {
+            color: #ff0000;
+            margin-bottom: 15px;
+        }
+
+        .game-over p {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .win {
+            border-color: #00ff00 !important;
+        }
+
+        .win h2 {
+            color: #00ff00 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🟡 PAC-MAN 🟡</h1>
+        <div class="score-board">
+            <span>Счёт: <span id="score">0</span></span>
+            <span>Жизни: <span id="lives">3</span></span>
+        </div>
+        <canvas id="gameCanvas" width="440" height="520"></canvas>
+        <div class="controls">
+            <p>Управление: Стрелки или WASD</p>
+            <button class="btn" onclick="startGame()">Новая игра</button>
+            <button class="btn" onclick="togglePause()">Пауза</button>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>GAME OVER</h2>
+        <p>Ваш счёт: <span id="finalScore">0</span></p>
+        <button class="btn" onclick="startGame()">Играть снова</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const CELL_SIZE = 20;
+        const ROWS = 26;
+        const COLS = 22;
+
+        // 0 - пустота, 1 - стена, 2 - точка, 3 - сила, 4 - дом призраков
+        const originalMap = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,2,2,2,2,2,2,2,2,2,1,1,2,2,2,2,2,2,2,2,2,1],
+            [1,2,1,1,1,2,1,1,1,2,1,1,2,1,1,1,2,1,1,1,2,1],
+            [1,3,1,1,1,2,1,1,1,2,1,1,2,1,1,1,2,1,1,1,3,1],
+            [1,2,1,1,1,2,1,1,1,2,1,1,2,1,1,1,2,1,1,1,2,1],
+            [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+            [1,2,1,1,1,2,1,1,2,1,1,1,1,2,1,1,2,1,1,1,2,1],
+            [1,2,1,1,1,2,1,1,2,1,1,1,1,2,1,1,2,1,1,1,2,1],
+            [1,2,2,2,2,2,1,1,2,2,1,1,2,2,1,1,2,2,2,2,2,1],
+            [1,1,1,1,1,2,1,1,1,0,1,1,0,1,1,1,2,1,1,1,1,1],
+            [0,0,0,0,1,2,1,1,0,0,0,0,0,0,1,1,2,1,0,0,0,0],
+            [0,0,0,0,1,2,1,1,0,1,4,4,1,0,1,1,2,1,0,0,0,0],
+            [0,0,0,0,1,2,1,1,0,1,4,4,1,0,1,1,2,1,0,0,0,0],
+            [1,1,1,1,1,2,1,1,0,1,1,1,1,0,1,1,2,1,1,1,1,1],
+            [0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0],
+            [1,1,1,1,1,2,1,1,0,1,1,1,1,0,1,1,2,1,1,1,1,1],
+            [0,0,0,0,1,2,1,1,0,1,4,4,1,0,1,1,2,1,0,0,0,0],
+            [0,0,0,0,1,2,1,1,0,1,4,4,1,0,1,1,2,1,0,0,0,0],
+            [0,0,0,0,1,2,1,1,0,0,0,0,0,0,1,1,2,1,0,0,0,0],
+            [1,1,1,1,1,2,1,1,0,1,1,1,1,0,1,1,2,1,1,1,1,1],
+            [1,2,2,2,2,2,2,2,2,2,1,1,2,2,2,2,2,2,2,2,2,1],
+            [1,2,1,1,1,2,1,1,1,2,1,1,2,1,1,1,2,1,1,1,2,1],
+            [1,2,2,2,1,2,2,2,2,2,0,0,2,2,2,2,2,1,2,2,2,1],
+            [1,1,1,2,1,2,1,1,2,1,1,1,1,2,1,1,2,1,2,1,1,1],
+            [1,2,2,2,2,2,1,1,2,2,1,1,2,2,1,1,2,2,2,2,2,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        let map = [];
+        let score = 0;
+        let lives = 3;
+        let gameRunning = false;
+        let gamePaused = false;
+        let totalDots = 0;
+        let dotsEaten = 0;
+        let powerMode = false;
+        let powerTimer = null;
+
+        const pacman = {
+            x: 10,
+            y: 16,
+            direction: 'right',
+            nextDirection: 'right',
+            mouthOpen: true,
+            mouthAngle: 0.2
+        };
+
+        const ghosts = [
+            { x: 10, y: 12, color: '#ff0000', direction: 'up', scared: false, inHouse: true },
+            { x: 9, y: 13, color: '#ffb8ff', direction: 'up', scared: false, inHouse: true },
+            { x: 12, y: 13, color: '#00ffff', direction: 'up', scared: false, inHouse: true },
+            { x: 11, y: 12, color: '#ffb852', direction: 'up', scared: false, inHouse: true }
+        ];
+
+        function initMap() {
+            map = originalMap.map(row => [...row]);
+            totalDots = 0;
+            dotsEaten = 0;
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    if (map[row][col] === 2 || map[row][col] === 3) {
+                        totalDots++;
+                    }
+                }
+            }
+        }
+
+        function resetPositions() {
+            pacman.x = 10;
+            pacman.y = 16;
+            pacman.direction = 'right';
+            pacman.nextDirection = 'right';
+
+            ghosts[0] = { x: 10, y: 12, color: '#ff0000', direction: 'up', scared: false, inHouse: true };
+            ghosts[1] = { x: 9, y: 13, color: '#ffb8ff', direction: 'up', scared: false, inHouse: true };
+            ghosts[2] = { x: 12, y: 13, color: '#00ffff', direction: 'up', scared: false, inHouse: true };
+            ghosts[3] = { x: 11, y: 12, color: '#ffb852', direction: 'up', scared: false, inHouse: true };
+        }
+
+        function drawMap() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const cell = map[row][col];
+                    const x = col * CELL_SIZE;
+                    const y = row * CELL_SIZE;
+
+                    if (cell === 1) {
+                        ctx.fillStyle = '#0066ff';
+                        ctx.fillRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+                    } else if (cell === 2) {
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x + CELL_SIZE/2, y + CELL_SIZE/2, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (cell === 3) {
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x + CELL_SIZE/2, y + CELL_SIZE/2, 7, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (cell === 4) {
+                        ctx.strokeStyle = '#ffb8ff';
+                        ctx.strokeRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+                    }
+                }
+            }
+        }
+
+        function drawPacman() {
+            const x = pacman.x * CELL_SIZE + CELL_SIZE / 2;
+            const y = pacman.y * CELL_SIZE + CELL_SIZE / 2;
+            const radius = CELL_SIZE / 2 - 2;
+
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+
+            let startAngle, endAngle;
+            const mouthSize = pacman.mouthOpen ? pacman.mouthAngle : 0.02;
+
+            switch(pacman.direction) {
+                case 'right':
+                    startAngle = mouthSize * Math.PI;
+                    endAngle = (2 - mouthSize) * Math.PI;
+                    break;
+                case 'left':
+                    startAngle = (1 + mouthSize) * Math.PI;
+                    endAngle = (1 - mouthSize) * Math.PI;
+                    break;
+                case 'up':
+                    startAngle = (1.5 + mouthSize) * Math.PI;
+                    endAngle = (1.5 - mouthSize) * Math.PI;
+                    break;
+                case 'down':
+                    startAngle = (0.5 + mouthSize) * Math.PI;
+                    endAngle = (0.5 - mouthSize) * Math.PI;
+                    break;
+            }
+
+            ctx.arc(x, y, radius, startAngle, endAngle);
+            ctx.lineTo(x, y);
+            ctx.fill();
+        }
+
+        function drawGhosts() {
+            ghosts.forEach(ghost => {
+                const x = ghost.x * CELL_SIZE;
+                const y = ghost.y * CELL_SIZE;
+                
+                ctx.fillStyle = ghost.scared ? '#0000ff' : ghost.color;
+                
+                // Тело призрака
+                ctx.beginPath();
+                ctx.arc(x + CELL_SIZE/2, y + CELL_SIZE/3, CELL_SIZE/2 - 2, Math.PI, 0);
+                ctx.lineTo(x + CELL_SIZE - 2, y + CELL_SIZE - 2);
+                
+                // Волнистый низ
+                for (let i = 0; i < 3; i++) {
+                    const waveX = x + CELL_SIZE - 2 - (i + 1) * (CELL_SIZE - 4) / 3;
+                    ctx.quadraticCurveTo(
+                        waveX + (CELL_SIZE - 4) / 6, y + CELL_SIZE - 5,
+                        waveX, y + CELL_SIZE - 2
+                    );
+                }
+                
+                ctx.lineTo(x + 2, y + CELL_SIZE/3);
+                ctx.fill();
+
+                // Глаза
+                if (!ghost.scared) {
+                    ctx.fillStyle = 'white';
+                    ctx.beginPath();
+                    ctx.arc(x + CELL_SIZE/3, y + CELL_SIZE/3, 4, 0, Math.PI * 2);
+                    ctx.arc(x + 2*CELL_SIZE/3, y + CELL_SIZE/3, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath();
+                    ctx.arc(x + CELL_SIZE/3 + 1, y + CELL_SIZE/3, 2, 0, Math.PI * 2);
+                    ctx.arc(x + 2*CELL_SIZE/3 + 1, y + CELL_SIZE/3, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Испуганные глаза
+                    ctx.fillStyle = '#ffb8ae';
+                    ctx.beginPath();
+                    ctx.arc(x + CELL_SIZE/3, y + CELL_SIZE/3, 2, 0, Math.PI * 2);
+                    ctx.arc(x + 2*CELL_SIZE/3, y + CELL_SIZE/3, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        function canMove(x, y) {
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) {
+                // Телепортация через туннель
+                return true;
+            }
+            return map[y][x] !== 1;
+        }
+
+        function movePacman() {
+            let newX = pacman.x;
+            let newY = pacman.y;
+
+            // Пробуем изменить направление
+            switch(pacman.nextDirection) {
+                case 'up': newY--; break;
+                case 'down': newY++; break;
+                case 'left': newX--; break;
+                case 'right': newX++; break;
+            }
+
+            if (canMove(newX, newY)) {
+                pacman.direction = pacman.nextDirection;
+                pacman.x = newX;
+                pacman.y = newY;
+            } else {
+                // Движение в текущем направлении
+                newX = pacman.x;
+                newY = pacman.y;
+                switch(pacman.direction) {
+                    case 'up': newY--; break;
+                    case 'down': newY++; break;
+                    case 'left': newX--; break;
+                    case 'right': newX++; break;
+                }
+
+                if (canMove(newX, newY)) {
+                    pacman.x = newX;
+                    pacman.y = newY;
+                }
+            }
+
+            // Телепортация через туннель
+            if (pacman.x < 0) pacman.x = COLS - 1;
+            if (pacman.x >= COLS) pacman.x = 0;
+
+            // Поедание точек
+            if (map[pacman.y][pacman.x] === 2) {
+                map[pacman.y][pacman.x] = 0;
+                score += 10;
+                dotsEaten++;
+                updateScore();
+            } else if (map[pacman.y][pacman.x] === 3) {
+                map[pacman.y][pacman.x] = 0;
+                score += 50;
+                dotsEaten++;
+                activatePowerMode();
+                updateScore();
+            }
+
+            // Анимация рта
+            pacman.mouthAngle += 0.05;
+            if (pacman.mouthAngle > 0.25) pacman.mouthOpen = false;
+            if (pacman.mouthAngle < 0.05) pacman.mouthOpen = true;
+        }
+
+        function moveGhosts() {
+            ghosts.forEach((ghost, index) => {
+                // Выход из дома
+                if (ghost.inHouse && Math.random() < 0.02) {
+                    ghost.inHouse = false;
+                    ghost.y = 11;
+                    ghost.x = 10 + (index % 2 === 0 ? 0 : 1);
+                }
+
+                if (ghost.inHouse) return;
+
+                const directions = ['up', 'down', 'left', 'right'];
+                const opposite = {
+                    'up': 'down',
+                    'down': 'up',
+                    'left': 'right',
+                    'right': 'left'
+                };
+
+                let validDirections = directions.filter(dir => {
+                    if (dir === opposite[ghost.direction]) return false;
+                    let newX = ghost.x;
+                    let newY = ghost.y;
+                    switch(dir) {
+                        case 'up': newY--; break;
+                        case 'down': newY++; break;
+                        case 'left': newX--; break;
+                        case 'right': newX++; break;
+                    }
+                    return canMove(newX, newY) && map[newY][newX] !== 4;
+                });
+
+                if (validDirections.length === 0) {
+                    validDirections = [opposite[ghost.direction]];
+                }
+
+                // Простое преследование или бегство
+                if (ghost.scared) {
+                    // Случайное движение когда напуган
+                    ghost.direction = validDirections[Math.floor(Math.random() * validDirections.length)];
+                } else {
+                    // Движение к пакману с некоторой случайностью
+                    if (Math.random() < 0.7) {
+                        let bestDir = validDirections[0];
+                        let bestDist = Infinity;
+                        
+                        validDirections.forEach(dir => {
+                            let newX = ghost.x;
+                            let newY = ghost.y;
+                            switch(dir) {
+                                case 'up': newY--; break;
+                                case 'down': newY++; break;
+                                case 'left': newX--; break;
+                                case 'right': newX++; break;
+                            }
+                            const dist = Math.sqrt(Math.pow(newX - pacman.x, 2) + Math.pow(newY - pacman.y, 2));
+                            if (dist < bestDist) {
+                                bestDist = dist;
+                                bestDir = dir;
+                            }
+                        });
+                        ghost.direction = bestDir;
+                    } else {
+                        ghost.direction = validDirections[Math.floor(Math.random() * validDirections.length)];
+                    }
+                }
+
+                // Движение
+                switch(ghost.direction) {
+                    case 'up': ghost.y--; break;
+                    case 'down': ghost.y++; break;
+                    case 'left': ghost.x--; break;
+                    case 'right': ghost.x++; break;
+                }
+
+                // Телепортация
+                if (ghost.x < 0) ghost.x = COLS - 1;
+                if (ghost.x >= COLS) ghost.x = 0;
+            });
+        }
+
+        function checkCollisions() {
+            ghosts.forEach(ghost => {
+                if (ghost.inHouse) return;
+                
+                if (ghost.x === pacman.x && ghost.y === pacman.y) {
+                    if (ghost.scared) {
+                        // Съесть призрака
+                        ghost.x = 10;
+                        ghost.y = 12;
+                        ghost.scared = false;
+                        ghost.inHouse = true;
+                        score += 200;
+                        updateScore();
+                    } else {
+                        // Потеря жизни
+                        lives--;
+                        updateLives();
+                        if (lives <= 0) {
+                            gameOver();
+                        } else {
+                            resetPositions();
+                        }
+                    }
+                }
+            });
+        }
+
+        function activatePowerMode() {
+            powerMode = true;
+            ghosts.forEach(ghost => {
+                if (!ghost.inHouse) {
+                    ghost.scared = true;
+                }
+            });
+
+            if (powerTimer) clearTimeout(powerTimer);
+            powerTimer = setTimeout(() => {
+                powerMode = false;
+                ghosts.forEach(ghost => {
+                    ghost.scared = false;
+                });
+            }, 8000);
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            
+            // Проверка победы
+            if (dotsEaten >= totalDots) {
+                gameWin();
+            }
+        }
+
+        function updateLives() {
+            document.getElementById('lives').textContent = lives;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('gameOver').classList.remove('win');
+            document.getElementById('gameOver').querySelector('h2').textContent = 'GAME OVER';
+        }
+
+        function gameWin() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            const gameOverDiv = document.getElementById('gameOver');
+            gameOverDiv.style.display = 'block';
+            gameOverDiv.classList.add('win');
+            gameOverDiv.querySelector('h2').textContent = 'YOU WIN!';
+        }
+
+        function draw() {
+            drawMap();
+            drawPacman();
+            drawGhosts();
+        }
+
+        function gameLoop() {
+            if (!gameRunning || gamePaused) return;
+
+            movePacman();
+            moveGhosts();
+            checkCollisions();
+            draw();
+
+            setTimeout(gameLoop, 150);
+        }
+
+        function startGame() {
+            initMap();
+            resetPositions();
+            score = 0;
+            lives = 3;
+            powerMode = false;
+            updateScore();
+            updateLives();
+            gameRunning = true;
+            gamePaused = false;
+            document.getElementById('gameOver').style.display = 'none';
+            draw();
+            gameLoop();
+        }
+
+        function togglePause() {
+            if (!gameRunning) return;
+            gamePaused = !gamePaused;
+            if (!gamePaused) {
+                gameLoop();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    pacman.nextDirection = 'up';
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    pacman.nextDirection = 'down';
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    pacman.nextDirection = 'left';
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    pacman.nextDirection = 'right';
+                    e.preventDefault();
+                    break;
+                case ' ':
+                    togglePause();
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        // Инициализация
+        initMap();
+        draw();
+    </script>
+</body>
+</html>
