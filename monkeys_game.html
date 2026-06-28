@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра Обезьянки 🐵</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: linear-gradient(180deg, #2d2d44 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3),
+                        inset 0 0 60px rgba(0, 0, 0, 0.5);
+            border: 3px solid #ffd700;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #ffd700;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: linear-gradient(180deg, #4a4a6a 0%, #2d2d44 100%);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #ffd700;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid #4a4a6a;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            background: linear-gradient(180deg, #3d3d5c 0%, #2d2d44 100%);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5em;
+            transition: all 0.3s ease;
+            border: 2px solid #4a4a6a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .card.revealed {
+            background: linear-gradient(180deg, #5a5a7a 0%, #3d3d5c 100%);
+            border-color: #ffd700;
+        }
+
+        .card.winner {
+            animation: winPulse 0.5s ease-in-out infinite alternate;
+            background: linear-gradient(180deg, #ffd700 0%, #ffaa00 100%);
+        }
+
+        @keyframes winPulse {
+            from {
+                box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            }
+            to {
+                box-shadow: 0 0 40px rgba(255, 215, 0, 1);
+            }
+        }
+
+        .card.loser {
+            opacity: 0.5;
+            background: linear-gradient(180deg, #5a3d3d 0%, #3d2d2d 100%);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #ffd700 0%, #ffaa00 100%);
+            color: #1a1a2e;
+            border: 2px solid #ffaa00;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #4a4a6a 0%, #2d2d44 100%);
+            color: #ffd700;
+            border: 2px solid #ffd700;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .bet-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .bet-input {
+            width: 120px;
+            padding: 10px;
+            font-size: 1.2em;
+            text-align: center;
+            border: 2px solid #ffd700;
+            border-radius: 8px;
+            background: #2d2d44;
+            color: #ffd700;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message.win {
+            background: linear-gradient(180deg, #2d5a2d 0%, #1a3d1a 100%);
+            color: #90ee90;
+            border: 2px solid #90ee90;
+        }
+
+        .message.lose {
+            background: linear-gradient(180deg, #5a2d2d 0%, #3d1a1a 100%);
+            color: #ff6b6b;
+            border: 2px solid #ff6b6b;
+        }
+
+        .message.info {
+            background: linear-gradient(180deg, #2d4a5a 0%, #1a2d3d 100%);
+            color: #87ceeb;
+            border: 2px solid #87ceeb;
+        }
+
+        .risk-game {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .risk-game.active {
+            display: block;
+        }
+
+        .risk-cards {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .risk-card {
+            width: 100px;
+            height: 140px;
+            background: linear-gradient(180deg, #3d3d5c 0%, #2d2d44 100%);
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3em;
+            transition: all 0.3s ease;
+        }
+
+        .risk-card:hover {
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 600px) {
+            .game-board {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 5px;
+                padding: 10px;
+            }
+
+            .card {
+                font-size: 1.8em;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .stat-box {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🐵 Обезьянки 🍌</h1>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Баланс</div>
+                <div class="stat-value" id="balance">1000</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Ставка</div>
+                <div class="stat-value" id="current-bet">10</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Выигрыш</div>
+                <div class="stat-value" id="last-win">0</div>
+            </div>
+        </div>
+
+        <div class="bet-controls">
+            <button class="btn btn-secondary" onclick="changeBet(-10)">-10</button>
+            <input type="number" class="bet-input" id="bet-input" value="10" min="10" max="500" step="10" onchange="updateBet()">
+            <button class="btn btn-secondary" onclick="changeBet(10)">+10</button>
+            <button class="btn btn-secondary" onclick="setMaxBet()">MAX</button>
+        </div>
+
+        <div class="game-board" id="game-board"></div>
+
+        <div class="message info" id="message">Сделайте ставку и нажмите СТАРТ</div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="start-btn" onclick="startGame()">СТАРТ</button>
+            <button class="btn btn-secondary" onclick="resetGame()">СБРОС</button>
+        </div>
+
+        <div class="risk-game" id="risk-game">
+            <h3 style="color: #ffd700; margin-bottom: 10px;">Игра на удвоение!</h3>
+            <p style="color: #aaa; margin-bottom: 15px;">Выберите карту, чтобы удвоить выигрыш</p>
+            <div class="risk-cards" id="risk-cards"></div>
+            <button class="btn btn-secondary" onclick="collectWinnings()">Забрать выигрыш</button>
+        </div>
+    </div>
+
+    <script>
+        // Символы игры
+        const SYMBOLS = ['🐵', '🍌', '🥥', '🎰', '💎', '7️⃣', '🔔', '🍒'];
+        const GRID_SIZE = 20; // 5x4 сетка
+        
+        // Состояние игры
+        let balance = 1000;
+        let currentBet = 10;
+        let lastWin = 0;
+        let isPlaying = false;
+        let riskMode = false;
+        let riskWin = 0;
+
+        // Инициализация игрового поля
+        function initBoard() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.id = `card-${i}`;
+                card.onclick = () => revealCard(i);
+                board.appendChild(card);
+            }
+        }
+
+        // Изменение ставки
+        function changeBet(amount) {
+            if (isPlaying) return;
+            
+            let newBet = currentBet + amount;
+            if (newBet >= 10 && newBet <= Math.min(500, balance)) {
+                currentBet = newBet;
+                updateBetDisplay();
+            }
+        }
+
+        function updateBet() {
+            if (isPlaying) return;
+            
+            let newBet = parseInt(document.getElementById('bet-input').value);
+            if (newBet >= 10 && newBet <= Math.min(500, balance)) {
+                currentBet = newBet;
+                updateBetDisplay();
+            } else {
+                document.getElementById('bet-input').value = currentBet;
+            }
+        }
+
+        function setMaxBet() {
+            if (isPlaying) return;
+            currentBet = Math.min(500, balance);
+            updateBetDisplay();
+        }
+
+        function updateBetDisplay() {
+            document.getElementById('bet-input').value = currentBet;
+            document.getElementById('current-bet').textContent = currentBet;
+        }
+
+        // Старт игры
+        function startGame() {
+            if (isPlaying || riskMode) return;
+            
+            if (currentBet > balance) {
+                showMessage('Недостаточно средств!', 'lose');
+                return;
+            }
+
+            if (currentBet < 10) {
+                showMessage('Минимальная ставка 10!', 'info');
+                return;
+            }
+
+            isPlaying = true;
+            balance -= currentBet;
+            updateBalance();
+            
+            document.getElementById('start-btn').disabled = true;
+            showMessage('Игра идет...', 'info');
+
+            // Генерация символов
+            generateSymbols();
+
+            // Анимация открытия карт
+            setTimeout(() => {
+                revealAllCards();
+            }, 500);
+        }
+
+        // Генерация случайных символов
+        function generateSymbols() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                card.dataset.symbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                card.textContent = '';
+                card.className = 'card';
+            });
+        }
+
+        // Открытие всех карт
+        function revealAllCards() {
+            const cards = document.querySelectorAll('.card');
+            let revealedCount = 0;
+
+            const revealInterval = setInterval(() => {
+                if (revealedCount < GRID_SIZE) {
+                    cards[revealedCount].classList.add('revealed');
+                    cards[revealedCount].textContent = cards[revealedCount].dataset.symbol;
+                    revealedCount++;
+                } else {
+                    clearInterval(revealInterval);
+                    checkWin();
+                }
+            }, 100);
+        }
+
+        // Открытие отдельной карты
+        function revealCard(index) {
+            if (!isPlaying && !riskMode) return;
+            
+            const card = document.getElementById(`card-${index}`);
+            if (!card.classList.contains('revealed')) {
+                card.classList.add('revealed');
+                card.textContent = card.dataset.symbol;
+            }
+        }
+
+        // Проверка выигрыша
+        function checkWin() {
+            const cards = document.querySelectorAll('.card');
+            const symbolCounts = {};
+            
+            // Подсчет символов
+            cards.forEach(card => {
+                const symbol = card.dataset.symbol;
+                symbolCounts[symbol] = (symbolCounts[symbol] || 0) + 1;
+            });
+
+            // Поиск выигрышных комбинаций
+            let totalWin = 0;
+            let winningSymbol = null;
+
+            // Таблица выплат
+            const payouts = {
+                '🐵': 10,  // Обезьянка - самый ценный
+                '💎': 8,
+                '7️⃣': 6,
+                '🎰': 5,
+                '🔔': 4,
+                '🍌': 3,
+                '🥥': 2,
+                '🍒': 1
+            };
+
+            for (const [symbol, count] of Object.entries(symbolCounts)) {
+                if (count >= 5) {
+                    const win = currentBet * payouts[symbol] * (count / 5);
+                    if (win > totalWin) {
+                        totalWin = Math.floor(win);
+                        winningSymbol = symbol;
+                    }
+                }
+            }
+
+            // Подсветка выигрышных карт
+            if (winningSymbol) {
+                cards.forEach(card => {
+                    if (card.dataset.symbol === winningSymbol) {
+                        card.classList.add('winner');
+                    } else {
+                        card.classList.add('loser');
+                    }
+                });
+            }
+
+            if (totalWin > 0) {
+                lastWin = totalWin;
+                balance += totalWin;
+                document.getElementById('last-win').textContent = totalWin;
+                updateBalance();
+                
+                if (totalWin >= currentBet * 2) {
+                    showMessage(`🎉 ВЫИГРЫШ ${totalWin}! Игра на удвоение?`, 'win');
+                    setTimeout(() => startRiskGame(totalWin), 1500);
+                } else {
+                    showMessage(`🎉 ВЫИГРЫШ ${totalWin}!`, 'win');
+                    endGame();
+                }
+            } else {
+                showMessage('Попробуйте еще раз!', 'lose');
+                endGame();
+            }
+        }
+
+        // Завершение игры
+        function endGame() {
+            isPlaying = false;
+            document.getElementById('start-btn').disabled = false;
+        }
+
+        // Игра на удвоение
+        function startRiskGame(winAmount) {
+            riskMode = true;
+            riskWin = winAmount;
+            
+            document.getElementById('risk-game').classList.add('active');
+            document.getElementById('start-btn').disabled = true;
+            
+            const riskCards = document.getElementById('risk-cards');
+            riskCards.innerHTML = '';
+            
+            // Создаем 4 карты (одна выигрышная)
+            const winningIndex = Math.floor(Math.random() * 4);
+            
+            for (let i = 0; i < 4; i++) {
+                const card = document.createElement('div');
+                card.className = 'risk-card';
+                card.textContent = '❓';
+                card.dataset.isWinner = i === winningIndex;
+                card.onclick = () => playRisk(card);
+                riskCards.appendChild(card);
+            }
+        }
+
+        // Ход в игре на удвоение
+        function playRisk(card) {
+            if (!riskMode) return;
+            
+            const cards = document.querySelectorAll('.risk-card');
+            cards.forEach(c => c.style.pointerEvents = 'none');
+            
+            if (card.dataset.isWinner === 'true') {
+                card.textContent = '⭐';
+                card.style.background = 'linear-gradient(180deg, #90ee90 0%, #2d5a2d 100%)';
+                riskWin *= 2;
+                
+                setTimeout(() => {
+                    if (confirm(`Выигрыш удвоен до ${riskWin}! Хотите продолжить или забрать?`)) {
+                        // Продолжаем
+                        cards.forEach(c => {
+                            c.style.pointerEvents = 'auto';
+                            c.textContent = '❓';
+                            c.style.background = '';
+                        });
+                    } else {
+                        collectWinnings();
+                    }
+                }, 500);
+            } else {
+                card.textContent = '❌';
+                card.style.background = 'linear-gradient(180deg, #ff6b6b 0%, #5a2d2d 100%)';
+                
+                // Показываем выигрышную карту
+                cards.forEach(c => {
+                    if (c.dataset.isWinner === 'true') {
+                        c.textContent = '⭐';
+                        c.style.background = 'linear-gradient(180deg, #90ee90 0%, #2d5a2d 100%)';
+                    }
+                });
+                
+                setTimeout(() => {
+                    showMessage('Вы проиграли риск-игру!', 'lose');
+                    collectWinnings();
+                }, 1000);
+            }
+        }
+
+        // Сбор выигрыша
+        function collectWinnings() {
+            if (riskMode) {
+                balance += riskWin;
+                updateBalance();
+                document.getElementById('last-win').textContent = riskWin;
+                riskMode = false;
+                riskWin = 0;
+                document.getElementById('risk-game').classList.remove('active');
+                showMessage(`Вы забрали ${lastWin}!`, 'win');
+                endGame();
+            }
+        }
+
+        // Обновление баланса
+        function updateBalance() {
+            document.getElementById('balance').textContent = balance;
+        }
+
+        // Показ сообщения
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type}`;
+        }
+
+        // Сброс игры
+        function resetGame() {
+            if (isPlaying || riskMode) return;
+            
+            balance = 1000;
+            currentBet = 10;
+            lastWin = 0;
+            
+            updateBalance();
+            updateBetDisplay();
+            document.getElementById('last-win').textContent = '0';
+            showMessage('Игра сброшена. Удачи!', 'info');
+            initBoard();
+        }
+
+        // Инициализация при загрузке
+        initBoard();
+        updateBetDisplay();
+    </script>
+</body>
+</html>
