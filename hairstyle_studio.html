@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hairstyle Studio - Смена причесок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .canvas-area {
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .canvas-container {
+            position: relative;
+            max-width: 100%;
+            max-height: 600px;
+        }
+
+        #photoCanvas {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        #hairstyleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: move;
+        }
+
+        .upload-placeholder {
+            text-align: center;
+            color: #666;
+        }
+
+        .upload-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .hairstyles-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .hairstyle-option {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .hairstyle-option:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        .hairstyle-option.active {
+            border-color: #764ba2;
+            box-shadow: 0 0 15px rgba(118, 75, 162, 0.5);
+        }
+
+        .hairstyle-option img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            color: #555;
+            font-weight: 500;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .reset-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .remove-btn {
+            background: #ff9f43;
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .instructions {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .instructions h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💇 Hairstyle Studio</h1>
+            <p>Загрузите фото и примерьте новую прическу!</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-area">
+                <div class="canvas-container" id="canvasContainer">
+                    <div class="upload-placeholder" id="placeholder">
+                        <div style="font-size: 4rem; margin-bottom: 20px;">📷</div>
+                        <p>Загрузите фотографию</p>
+                        <p style="font-size: 0.9rem; margin-top: 10px;">или перетащите файл сюда</p>
+                    </div>
+                    <canvas id="photoCanvas" style="display: none;"></canvas>
+                    <canvas id="hairstyleCanvas" style="display: none;"></canvas>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="panel">
+                    <h3>📤 Загрузка фото</h3>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        📁 Выбрать фото
+                    </button>
+                    <input type="file" id="fileInput" accept="image/*">
+                    
+                    <div class="instructions">
+                        <h4>Как использовать:</h4>
+                        <ol>
+                            <li>Загрузите ваше фото</li>
+                            <li>Выберите прическу из каталога</li>
+                            <li>Перемещайте прическу мышкой</li>
+                            <li>Настройте размер и положение</li>
+                            <li>Скачайте результат</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>💇 Прически</h3>
+                    <div class="hairstyles-grid" id="hairstylesGrid">
+                        <!-- Прически будут добавлены через JS -->
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>⚙️ Настройки</h3>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>Размер прически</label>
+                            <input type="range" id="sizeSlider" min="0.5" max="3" step="0.1" value="1">
+                        </div>
+                        <div class="control-group">
+                            <label>Прозрачность</label>
+                            <input type="range" id="opacitySlider" min="0.1" max="1" step="0.1" value="1">
+                        </div>
+                        <div class="control-group">
+                            <label>Поворот</label>
+                            <input type="range" id="rotationSlider" min="-180" max="180" step="5" value="0">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>💾 Действия</h3>
+                    <div class="action-buttons">
+                        <button class="action-btn download-btn" onclick="downloadImage()">
+                            ⬇️ Скачать результат
+                        </button>
+                        <button class="action-btn remove-btn" onclick="removeHairstyle()">
+                            🗑️ Убрать прическу
+                        </button>
+                        <button class="action-btn reset-btn" onclick="resetAll()">
+                            🔄 Начать заново
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные
+        let photoLoaded = false;
+        let hairstyleLoaded = false;
+        let currentHairstyle = null;
+        let hairstylePosition = { x: 0, y: 0 };
+        let hairstyleScale = 1;
+        let hairstyleOpacity = 1;
+        let hairstyleRotation = 0;
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+
+        // Элементы canvas
+        const photoCanvas = document.getElementById('photoCanvas');
+        const hairstyleCanvas = document.getElementById('hairstyleCanvas');
+        const photoCtx = photoCanvas.getContext('2d');
+        const hairstyleCtx = hairstyleCanvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const placeholder = document.getElementById('placeholder');
+
+        // База данных причесок (SVG данные)
+        const hairstyles = [
+            {
+                name: "Короткие волосы",
+                svg: `<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M50,80 Q50,30 100,30 Q150,30 150,80 L150,100 Q150,120 100,120 Q50,120 50,100 Z" 
+                          fill="#2c1810" stroke="#1a0f0a" stroke-width="2"/>
+                    <path d="M50,80 Q40,60 45,40 Q60,20 100,20 Q140,20 155,40 Q160,60 150,80" 
+                          fill="#3d2317" opacity="0.8"/>
+                </svg>`
+            },
+            {
+                name: "Длинные прямые",
+                svg: `<svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M60,50 Q60,10 100,10 Q140,10 140,50 L145,200 Q145,240 100,240 Q55,240 55,200 Z" 
+                          fill="#4a3728" stroke="#2a1f15" stroke-width="2"/>
+                    <path d="M60,50 Q50,30 55,15 Q70,0 100,0 Q130,0 145,15 Q150,30 140,50" 
+                          fill="#5c4433" opacity="0.9"/>
+                </svg>`
+            },
+            {
+                name: "Волнистые",
+                svg: `<svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M55,60 Q55,20 100,20 Q145,20 145,60 Q150,100 140,140 Q135,170 145,200 
+                             Q140,230 100,230 Q60,230 55,200 Q65,170 60,140 Q50,100 55,60 Z" 
+                          fill="#8b6f47" stroke="#5c4a2f" stroke-width="2"/>
+                    <path d="M55,60 Q45,40 50,25 Q65,10 100,10 Q135,10 150,25 Q155,40 145,60" 
+                          fill="#a0825a" opacity="0.8"/>
+                </svg>`
+            },
+            {
+                name: "Каре",
+                svg: `<svg viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M50,70 Q50,30 100,30 Q150,30 150,70 L150,140 Q150,160 100,160 Q50,160 50,140 Z" 
+                          fill="#1a1a1a" stroke="#0a0a0a" stroke-width="2"/>
+                    <path d="M50,70 Q40,50 45,35 Q60,20 100,20 Q140,20 155,35 Q160,50 150,70" 
+                          fill="#2a2a2a" opacity="0.9"/>
+                </svg>`
+            },
+            {
+                name: "Пучок",
+                svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="100" cy="50" r="35" fill="#654321" stroke="#3d2817" stroke-width="2"/>
+                    <path d="M65,70 Q65,40 100,40 Q135,40 135,70 L135,150 Q135,180 100,180 Q65,180 65,150 Z" 
+                          fill="#654321" stroke="#3d2817" stroke-width="2"/>
+                    <path d="M65,70 Q55,55 60,40 Q75,25 100,25 Q125,25 140,40 Q145,55 135,70" 
+                          fill="#7a5230" opacity="0.8"/>
+                </svg>`
+            },
+            {
+                name: "Афро",
+                svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="100" cy="100" r="80" fill="#1a1a1a" stroke="#0a0a0a" stroke-width="2"/>
+                    <circle cx="100" cy="100" r="70" fill="#2a2a2a" opacity="0.8"/>
+                    <circle cx="100" cy="100" r="50" fill="#3a3a3a" opacity="0.6"/>
+                </svg>`
+            },
+            {
+                name: "Боб",
+                svg: `<svg viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M55,65 Q55,30 100,30 Q145,30 145,65 L148,130 Q148,150 100,150 Q52,150 52,130 Z" 
+                          fill="#c4a574" stroke="#8b7355" stroke-width="2"/>
+                    <path d="M55,65 Q45,45 50,32 Q65,18 100,18 Q135,18 150,32 Q155,45 145,65" 
+                          fill="#d4b88a" opacity="0.9"/>
+                </svg>`
+            },
+            {
+                name: "Хвост",
+                svg: `<svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M60,50 Q60,20 100,20 Q140,20 140,50 L140,120 L160,120 L170,200 L150,200 L140,140 
+                             L140,200 Q140,230 100,230 Q60,230 60,200 Z" 
+                          fill="#8b4513" stroke="#5c2e0a" stroke-width="2"/>
+                    <circle cx="100" cy="120" r="15" fill="#5c2e0a"/>
+                    <path d="M60,50 Q50,35 55,22 Q70,10 100,10 Q130,10 145,22 Q150,35 140,50" 
+                          fill="#a05220" opacity="0.9"/>
+                </svg>`
+            }
+        ];
+
+        // Инициализация приложения
+        function init() {
+            renderHairstylesGrid();
+            setupEventListeners();
+            setupDragAndDrop();
+        }
+
+        // Рендеринг сетки причесок
+        function renderHairstylesGrid() {
+            const grid = document.getElementById('hairstylesGrid');
+            grid.innerHTML = '';
+
+            hairstyles.forEach((hairstyle, index) => {
+                const option = document.createElement('div');
+                option.className = 'hairstyle-option';
+                option.onclick = () => selectHairstyle(index);
+
+                const img = document.createElement('img');
+                img.src = 'data:image/svg+xml;base64,' + btoa(hairstyle.svg);
+                img.alt = hairstyle.name;
+
+                option.appendChild(img);
+                grid.appendChild(option);
+            });
+        }
+
+        // Выбор прически
+        function selectHairstyle(index) {
+            if (!photoLoaded) {
+                alert('Сначала загрузите фотографию!');
+                return;
+            }
+
+            // Снимаем выделение со всех
+            document.querySelectorAll('.hairstyle-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+
+            // Выделяем выбранную
+            const options = document.querySelectorAll('.hairstyle-option');
+            options[index].classList.add('active');
+
+            // Загружаем прическу
+            loadHairstyle(hairstyles[index].svg);
+        }
+
+        // Загрузка прически на canvas
+        function loadHairstyle(svgData) {
+            const img = new Image();
+            const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
+            const url = URL.createObjectURL(svgBlob);
+
+            img.onload = function() {
+                currentHairstyle = img;
+                hairstyleLoaded = true;
+
+                // Устанавливаем размеры canvas для прически
+                hairstyleCanvas.width = photoCanvas.width;
+                hairstyleCanvas.height = photoCanvas.height;
+                hairstyleCanvas.style.display = 'block';
+
+                // Центрируем прическу
+                hairstylePosition = {
+                    x: (photoCanvas.width - img.width) / 2,
+                    y: 50
+                };
+
+                hairstyleScale = 1;
+                hairstyleRotation = 0;
+                document.getElementById('sizeSlider').value = 1;
+                document.getElementById('rotationSlider').value = 0;
+
+                drawHairstyle();
+            };
+
+            img.src = url;
+        }
+
+        // Отрисовка прически
+        function drawHairstyle() {
+            if (!currentHairstyle || !hairstyleLoaded) return;
+
+            hairstyleCtx.clearRect(0, 0, hairstyleCanvas.width, hairstyleCanvas.height);
+            hairstyleCtx.save();
+
+            // Перемещаем точку вращения в центр прически
+            const centerX = hairstylePosition.x + (currentHairstyle.width * hairstyleScale) / 2;
+            const centerY = hairstylePosition.y + (currentHairstyle.height * hairstyleScale) / 2;
+
+            hairstyleCtx.translate(centerX, centerY);
+            hairstyleCtx.rotate((hairstyleRotation * Math.PI) / 180);
+            hairstyleCtx.translate(-centerX, -centerY);
+
+            hairstyleCtx.globalAlpha = hairstyleOpacity;
+            hairstyleCtx.drawImage(
+                currentHairstyle,
+                hairstylePosition.x,
+                hairstylePosition.y,
+                currentHairstyle.width * hairstyleScale,
+                currentHairstyle.height * hairstyleScale
+            );
+
+            hairstyleCtx.restore();
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Загрузка файла
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+
+            // Ползунки
+            document.getElementById('sizeSlider').addEventListener('input', (e) => {
+                hairstyleScale = parseFloat(e.target.value);
+                drawHairstyle();
+            });
+
+            document.getElementById('opacitySlider').addEventListener('input', (e) => {
+                hairstyleOpacity = parseFloat(e.target.value);
+                drawHairstyle();
+            });
+
+            document.getElementById('rotationSlider').addEventListener('input', (e) => {
+                hairstyleRotation = parseFloat(e.target.value);
+                drawHairstyle();
+            });
+        }
+
+        // Обработка выбора файла
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                loadImage(file);
+            }
+        }
+
+        // Загрузка изображения
+        function loadImage(file) {
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    photoLoaded = true;
+                    placeholder.style.display = 'none';
+                    photoCanvas.style.display = 'block';
+
+                    // Устанавливаем размеры canvas
+                    const maxWidth = canvasContainer.clientWidth - 40;
+                    const maxHeight = 600;
+
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxWidth) {
+                        height = (maxWidth / width) * height;
+                        width = maxWidth;
+                    }
+
+                    if (height > maxHeight) {
+                        width = (maxHeight / height) * width;
+                        height = maxHeight;
+                    }
+
+                    photoCanvas.width = width;
+                    photoCanvas.height = height;
+                    hairstyleCanvas.width = width;
+                    hairstyleCanvas.height = height;
+
+                    // Рисуем фото
+                    photoCtx.drawImage(img, 0, 0, width, height);
+                };
+                img.src = event.target.result;
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // Настройка перетаскивания
+        function setupDragAndDrop() {
+            // Drag and drop для загрузки фото
+            const canvasArea = document.querySelector('.canvas-area');
+
+            canvasArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                canvasArea.style.background = '#e8f4f8';
+            });
+
+            canvasArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                canvasArea.style.background = '#f8f9fa';
+            });
+
+            canvasArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                canvasArea.style.background = '#f8f9fa';
+
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    loadImage(file);
+                }
+            });
+
+            // Перетаскивание прически
+            hairstyleCanvas.addEventListener('mousedown', startDrag);
+            hairstyleCanvas.addEventListener('mousemove', drag);
+            hairstyleCanvas.addEventListener('mouseup', endDrag);
+            hairstyleCanvas.addEventListener('mouseleave', endDrag);
+
+            // Touch события для мобильных
+            hairstyleCanvas.addEventListener('touchstart', handleTouchStart);
+            hairstyleCanvas.addEventListener('touchmove', handleTouchMove);
+            hairstyleCanvas.addEventListener('touchend', endDrag);
+        }
+
+        function startDrag(e) {
+            if (!hairstyleLoaded) return;
+            isDragging = true;
+            dragStart = {
+                x: e.clientX - hairstylePosition.x,
+                y: e.clientY - hairstylePosition.y
+            };
+            hairstyleCanvas.style.cursor = 'grabbing';
+        }
+
+        function drag(e) {
+            if (!isDragging || !hairstyleLoaded) return;
+            e.preventDefault();
+
+            hairstylePosition = {
+                x: e.clientX - dragStart.x,
+                y: e.clientY - dragStart.y
+            };
+
+            drawHairstyle();
+        }
+
+        function endDrag() {
+            isDragging = false;
+            hairstyleCanvas.style.cursor = 'move';
+        }
+
+        function handleTouchStart(e) {
+            if (!hairstyleLoaded) return;
+            const touch = e.touches[0];
+            isDragging = true;
+            dragStart = {
+                x: touch.clientX - hairstylePosition.x,
+                y: touch.clientY - hairstylePosition.y
+            };
+        }
+
+        function handleTouchMove(e) {
+            if (!isDragging || !hairstyleLoaded) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+
+            hairstylePosition = {
+                x: touch.clientX - dragStart.x,
+                y: touch.clientY - dragStart.y
+            };
+
+            drawHairstyle();
+        }
+
+        // Скачивание результата
+        function downloadImage() {
+            if (!photoLoaded) {
+                alert('Сначала загрузите фотографию!');
+                return;
+            }
+
+            // Создаем временный canvas для объединения
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = photoCanvas.width;
+            tempCanvas.height = photoCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Копируем фото
+            tempCtx.drawImage(photoCanvas, 0, 0);
+
+            // Копируем прическу если есть
+            if (hairstyleLoaded && currentHairstyle) {
+                tempCtx.save();
+                tempCtx.globalAlpha = hairstyleOpacity;
+                
+                const centerX = hairstylePosition.x + (currentHairstyle.width * hairstyleScale) / 2;
+                const centerY = hairstylePosition.y + (currentHairstyle.height * hairstyleScale) / 2;
+                
+                tempCtx.translate(centerX, centerY);
+                tempCtx.rotate((hairstyleRotation * Math.PI) / 180);
+                tempCtx.translate(-centerX, -centerY);
+                
+                tempCtx.drawImage(
+                    currentHairstyle,
+                    hairstylePosition.x,
+                    hairstylePosition.y,
+                    currentHairstyle.width * hairstyleScale,
+                    currentHairstyle.height * hairstyleScale
+                );
+                tempCtx.restore();
+            }
+
+            // Скачиваем
+            const link = document.createElement('a');
+            link.download = 'hairstyle-result.png';
+            link.href = tempCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Убрать прическу
+        function removeHairstyle() {
+            hairstyleLoaded = false;
+            currentHairstyle = null;
+            hairstyleCanvas.style.display = 'none';
+            hairstyleCtx.clearRect(0, 0, hairstyleCanvas.width, hairstyleCanvas.height);
+
+            document.querySelectorAll('.hairstyle-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+        }
+
+        // Сбросить всё
+        function resetAll() {
+            photoLoaded = false;
+            hairstyleLoaded = false;
+            currentHairstyle = null;
+
+            photoCtx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+            hairstyleCtx.clearRect(0, 0, hairstyleCanvas.width, hairstyleCanvas.height);
+
+            photoCanvas.style.display = 'none';
+            hairstyleCanvas.style.display = 'none';
+            placeholder.style.display = 'block';
+
+            document.getElementById('fileInput').value = '';
+            document.querySelectorAll('.hairstyle-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+
+            // Сброс ползунков
+            document.getElementById('sizeSlider').value = 1;
+            document.getElementById('opacitySlider').value = 1;
+            document.getElementById('rotationSlider').value = 0;
+        }
+
+        // Запуск приложения
+        init();
+    </script>
+</body>
+</html>
